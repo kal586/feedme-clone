@@ -1,4 +1,5 @@
 import http from "node:http";
+import zlib from "node:zlib";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { fetchPage } from "@/lib/convert/fetch-page";
@@ -41,6 +42,11 @@ beforeAll(async () => {
       case "/slow":
         setTimeout(() => res.end("late"), 2000);
         break;
+      case "/stall-gzip":
+        res.setHeader("content-type", "text/html");
+        res.setHeader("content-encoding", "gzip");
+        res.write(zlib.gzipSync("<p>".repeat(1000)).subarray(0, 10));
+        break; // 본문을 보내다 멈춘다
       case "/big":
         res.setHeader("content-type", "text/html");
         res.end("x".repeat(5000));
@@ -98,6 +104,10 @@ test("리다이렉트 루프는 fetch-failed", async () => {
 test("시간 초과는 fetch-failed", async () => {
   await expect(fetchPage(`${base}/slow`, { ...allowLoopback, timeoutMs: 200 })).rejects.toMatchObject({ code: "fetch-failed" });
 });
+
+test("압축 본문을 보내다 멈추는 서버도 제한 시간 뒤 fetch-failed", async () => {
+  await expect(fetchPage(`${base}/stall-gzip`, { ...allowLoopback, timeoutMs: 300 })).rejects.toMatchObject({ code: "fetch-failed" });
+}, 3000);
 
 test("HTML이 아닌 응답은 not-html", async () => {
   await expect(fetchPage(`${base}/pdf`, allowLoopback)).rejects.toMatchObject({ code: "not-html" });

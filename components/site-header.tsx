@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavLink } from "@/components/nav-link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ThemeToggle } from "@/components/converter/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export async function SiteHeader() {
       <nav className="flex items-center gap-1">
         {signedIn ? (
           <>
+            <NavLink href="/saved">저장한 글</NavLink>
             <Link href="/settings" className={buttonVariants({ variant: "ghost", size: "sm" })}>설정</Link>
             <SignOutButton />
           </>

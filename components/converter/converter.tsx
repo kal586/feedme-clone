@@ -1,9 +1,11 @@
 "use client";
 
-import { CircleAlertIcon, Link2Icon, Loader2Icon } from "lucide-react";
+import { BookmarkIcon, CircleAlertIcon, Link2Icon, Loader2Icon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ExportToolbar } from "@/components/converter/export-toolbar";
 import { MarkdownView } from "@/components/converter/markdown-view";
+import { SaveButton } from "@/components/converter/save-button";
 import { ResultHeader } from "@/components/converter/result-header";
 import { UrlForm } from "@/components/converter/url-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -38,18 +40,20 @@ async function requestConversion(url: string): Promise<ConvertResponse> {
   }
 }
 
-export function Converter() {
+export function Converter({ signedIn = false }: { signedIn?: boolean }) {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [error, setError] = useState<ErrorInfo | null>(null);
   const [result, setResult] = useState<ConversionResult | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   // 새 결과가 나올 때마다 툴바를 새로 만들어 프롬프트 선택과 직접 입력 문장을 비운다.
   const [generation, setGeneration] = useState(0);
 
   async function submit() {
     if (loading) return;
     setError(null);
+    setSaveError(null);
     if (!isHttpUrl(url)) {
       setInvalid(true);
       return;
@@ -70,6 +74,7 @@ export function Converter() {
     setUrl("");
     setInvalid(false);
     setError(null);
+    setSaveError(null);
     setResult(null);
     setGeneration((g) => g + 1);
   }
@@ -96,11 +101,28 @@ export function Converter() {
         </Alert>
       )}
 
+      {saveError && (
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertTitle>저장하지 못했습니다</AlertTitle>
+          <AlertDescription>{saveError}</AlertDescription>
+        </Alert>
+      )}
+
       {loading ? (
         <LoadingState />
       ) : result ? (
         <div className="flex flex-col gap-4">
-          <ResultHeader result={result} />
+          <ResultHeader result={result} action={signedIn ? <SaveButton key={generation} result={result} onError={setSaveError} /> : undefined} />
+          {!signedIn && (
+            <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-[13px] text-muted-foreground">
+              <BookmarkIcon className="size-4 shrink-0" />
+              <span className="break-keep">로그인하면 이 글을 저장해 두고 나중에 다시 볼 수 있습니다.</span>
+              <Link href="/auth/login?next=%2F" className="ml-auto font-medium whitespace-nowrap text-foreground underline underline-offset-3">
+                로그인
+              </Link>
+            </div>
+          )}
           <ExportToolbar key={generation} result={result} />
           <Card className="px-8 py-7 @max-[520px]:px-4.5 @max-[520px]:py-5">
             <MarkdownView markdown={result.markdown} />
